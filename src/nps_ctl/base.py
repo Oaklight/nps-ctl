@@ -330,16 +330,17 @@ class NPSClient:
         timestamp = self._get_server_time()
         auth_key = self._generate_auth_key(timestamp)
 
-        # Auth params must be included in POST body, not URL query string
         auth_params = {"auth_key": auth_key, "timestamp": str(timestamp)}
 
         if method == "POST":
-            # For POST requests, include auth params in the body
+            # NPS 0.35+ reads the signature only from the URL query (a body
+            # value gets a redirect to the login page); 0.34 reads the body.
+            # Send it in both so one request works against either version.
             post_params = {**auth_params}
             if data:
                 post_params.update({k: str(v) for k, v in data.items()})
             post_data = urllib.parse.urlencode(post_params).encode("utf-8")
-            url = f"{self.base_url}{endpoint}"
+            url = f"{self.base_url}{endpoint}?{urllib.parse.urlencode(auth_params)}"
             req = urllib.request.Request(url, data=post_data, method="POST")
             req.add_header("Content-Type", "application/x-www-form-urlencoded")
         else:
