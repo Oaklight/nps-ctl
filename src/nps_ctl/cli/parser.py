@@ -490,6 +490,31 @@ def _add_client_commands(subparsers) -> None:
     add_verbose_argument(install_parser)
     install_parser.set_defaults(requires_config=True)
 
+    # client check-update
+    client_check_update_parser = client_sub.add_parser(
+        "check-update",
+        help="Compare installed NPC versions with the latest release",
+        description=(
+            "Read the NPC version on each client machine over SSH and compare "
+            "it with the latest upstream release. Read-only; nothing is installed."
+        ),
+    )
+    add_client_argument(
+        client_check_update_parser,
+        help_text="Client name to check (default: all clients)",
+    )
+    add_output_arguments(client_check_update_parser)
+    client_check_update_parser.add_argument(
+        "--latest",
+        help="Compare against this version instead of querying GitHub",
+    )
+    client_check_update_parser.add_argument(
+        "--strict",
+        action="store_true",
+        help="Exit 1 when an update is available",
+    )
+    client_check_update_parser.set_defaults(requires_config=True)
+
     # client upgrade
     upgrade_parser = client_sub.add_parser(
         "upgrade",
@@ -686,6 +711,35 @@ def _add_edge_commands(subparsers) -> None:
     add_yes_argument(install_parser)
     add_verbose_argument(install_parser)
     install_parser.set_defaults(requires_config=True)
+
+    # edge check-update
+    edge_check_update_parser = edge_sub.add_parser(
+        "check-update",
+        help="Compare installed NPS versions with the latest release",
+        description=(
+            "Read the NPS version on each edge over SSH and compare it with "
+            "the latest upstream release. Read-only; nothing is installed."
+        ),
+    )
+    add_edge_argument(
+        edge_check_update_parser,
+        help_text="Edge name to check (default: all edges)",
+    )
+    add_all_argument(
+        edge_check_update_parser,
+        help_text="Check every configured edge",
+    )
+    add_output_arguments(edge_check_update_parser)
+    edge_check_update_parser.add_argument(
+        "--latest",
+        help="Compare against this version instead of querying GitHub",
+    )
+    edge_check_update_parser.add_argument(
+        "--strict",
+        action="store_true",
+        help="Exit 1 when an update is available",
+    )
+    edge_check_update_parser.set_defaults(requires_config=True)
 
     # edge upgrade
     edge_upgrade_parser = edge_sub.add_parser(

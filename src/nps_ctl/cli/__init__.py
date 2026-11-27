@@ -13,6 +13,7 @@ Submodules:
     cmd_deploy: Install and uninstall commands
     cmd_npc: NPC deployment commands
     cmd_utils: Utility commands (auth key generation)
+    cmd_updates: Update checks for NPS edges and NPC clients
 """
 
 import sys
@@ -213,6 +214,7 @@ def _dispatch(args) -> int:
         cmd_npc_upgrade,
     )
     from .cmd_edge_config import cmd_edge_add, cmd_edge_primary
+    from .cmd_updates import cmd_client_check_update, cmd_edge_check_update
     from .cmd_status import cmd_edge_list, cmd_status
     from .cmd_sync import cmd_export, cmd_sync
     from .cmd_tunnels import (
@@ -243,6 +245,7 @@ def _dispatch(args) -> int:
         ("client", "uninstall"): cmd_npc_uninstall,
         ("client", "status"): cmd_npc_status,
         ("client", "restart"): cmd_npc_restart,
+        ("client", "check-update"): cmd_client_check_update,
         # edge commands
         ("edge", "list"): cmd_edge_list,
         ("edge", "status"): cmd_status,
@@ -254,6 +257,7 @@ def _dispatch(args) -> int:
         ("edge", "primary"): cmd_edge_primary,
         ("edge", "add"): cmd_edge_add,
         ("edge", "export"): cmd_export,
+        ("edge", "check-update"): cmd_edge_check_update,
         # tunnel commands
         ("tunnel", "status"): cmd_tunnel_status,
         ("tunnel", "list"): cmd_tunnels,
