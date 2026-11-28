@@ -57,6 +57,8 @@ nps-ctl edge status -e nps-america            # contact one edge
 nps-ctl edge status --json                    # all edges, machine-readable
 nps-ctl edge add nps-eu --api-url https://nps-eu.example.com --ssh-host cloud.deu1
 nps-ctl edge install -e nps-europe -y         # install NPS on a node
+nps-ctl edge check-update                     # installed vs latest NPS (read-only)
+nps-ctl client check-update                   # installed vs latest NPC (read-only)
 nps-ctl edge upgrade -e nps-america -y        # upgrade binary, keep data
 nps-ctl edge reconfig -e nps-asia -y          # rewrite nps.conf only
 nps-ctl edge uninstall -e nps-europe -y

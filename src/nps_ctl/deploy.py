@@ -3,15 +3,20 @@
 This module provides functions for deploying NPS to remote servers via SSH.
 """
 
+import re
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+from urllib.parse import quote
 
 # Default NPS version
-DEFAULT_NPS_VERSION = "v0.34.7"
+DEFAULT_NPS_VERSION = "v0.35.6"
 
 # Default NPC version (same as NPS)
+# Kept at 0.34: an NPC 0.35 only speaks the new protocol and cannot connect to
+# an NPS 0.34, while an NPC 0.34 still connects to both. Raise it only once
+# every edge runs NPS 0.35 (``client install --version`` can still pick 0.35).
 DEFAULT_NPC_VERSION = "v0.34.7"
 
 # Mirror sources for NPS releases (in priority order)
@@ -34,7 +39,8 @@ NPC_MIRROR_SOURCES = [
 # Default NPS release URL (djylb/nps fork) - kept for backward compatibility
 # Note: hardcoded to amd64; prefer get_download_urls() with arch detection
 DEFAULT_NPS_RELEASE_URL = (
-    "https://github.com/djylb/nps/releases/download/v0.34.7/linux_amd64_server.tar.gz"
+    f"https://github.com/djylb/nps/releases/download/{DEFAULT_NPS_VERSION}/"
+    "linux_amd64_server.tar.gz"
 )
 
 # Fallback systemd service template matching upstream's Nps.service.
@@ -217,6 +223,145 @@ def get_npc_download_urls(
         List of URLs to try in order.
     """
     return [url.format(version=version, arch=arch) for url in NPC_MIRROR_SOURCES]
+
+
+# First NPS/NPC release with the new protocol, config keys and API.
+NEW_GENERATION = (0, 35, 0)
+
+# Old numeric log levels (0 emergency .. 7 debug) to the 0.35 level names.
+_LEGACY_LOG_LEVELS = {
+    "0": "error",
+    "1": "error",
+    "2": "error",
+    "3": "error",
+    "4": "warn",
+    "5": "info",
+    "6": "info",
+    "7": "debug",
+}
+
+
+_WHOLE_VERSION_RE = re.compile(r"\s*v?(\d+)\.(\d+)(?:\.(\d+))?\s*")
+_VERSION_LINE_RE = re.compile(r"^\s*version:\s*v?(\d+)\.(\d+)(?:\.(\d+))?", re.I | re.M)
+_ANY_VERSION_RE = re.compile(r"(\d+)\.(\d+)\.(\d+)")
+
+
+def version_tuple(version: str) -> tuple[int, int, int] | None:
+    """Parse a version from a tag or from a binary's ``-version`` output.
+
+    The text may be a bare version (``v0.35.6``, ``0.35``), or program
+    output. In output, the ``Version:`` line wins over any other number, so
+    ``Core version: 0.35.0`` or ``built with go1.22.3`` cannot be mistaken
+    for the program version. Only if there is no such line does the first
+    ``X.Y.Z`` anywhere count.
+
+    Args:
+        version: Version text or program output.
+
+    Returns:
+        ``(major, minor, patch)`` (a missing patch is 0), or None.
+    """
+    text = version or ""
+    match = (
+        _WHOLE_VERSION_RE.fullmatch(text)
+        or _VERSION_LINE_RE.search(text)
+        or _ANY_VERSION_RE.search(text)
+    )
+    if not match:
+        return None
+    return int(match[1]), int(match[2]), int(match[3] or 0)
+
+
+def is_new_generation(version: str | None) -> bool:
+    """Return whether a version is NPS/NPC 0.35 or later.
+
+    An unknown version counts as the old generation, so the 0.34 behaviour is
+    the fallback everywhere.
+    """
+    parsed = version_tuple(version or "")
+    return parsed is not None and parsed >= NEW_GENERATION
+
+
+def render_nps_conf(
+    template: str,
+    variables: dict[str, Any],
+    version: str | None = None,
+) -> str:
+    """Render ``nps.conf`` for the NPS generation that will read it.
+
+    The 0.34 output is the template as written. For 0.35 and later the
+    numeric ``log_level`` becomes its level name and ``runmode`` (not a 0.35
+    key) is dropped. Line endings are kept as they are in the template.
+
+    Args:
+        template: Template text with ``{name}`` placeholders.
+        variables: Template variables.
+        version: Target NPS version; None or unknown keeps the 0.34 form.
+
+    Returns:
+        The rendered configuration.
+    """
+    text = render_template(template, variables)
+    if not is_new_generation(version):
+        return text
+
+    lines: list[str] = []
+    for line in text.split("\n"):
+        eol = "\r" if line.endswith("\r") else ""
+        key, _, value = line.removesuffix("\r").partition("=")
+        key, value = key.strip(), value.strip()
+        if key == "runmode":
+            continue
+        if key == "log_level" and value in _LEGACY_LOG_LEVELS:
+            line = f"log_level={_LEGACY_LOG_LEVELS[value]}{eol}"
+        lines.append(line)
+    return "\n".join(lines)
+
+
+def npc_install_args(server_addrs: str, vkey: str, tls_enable: bool) -> tuple[str, str]:
+    """Build the ``npc install`` arguments for both NPC generations.
+
+    NPC 0.34 takes ``-server/-vkey/-tls_enable``. NPC 0.35 deprecates those
+    and takes one ``-launch`` link per server, which is also how it keeps the
+    vkey out of the service definition.
+
+    Args:
+        server_addrs: Comma-separated ``host:port`` list.
+        vkey: Client verification key.
+        tls_enable: Whether the connection uses TLS.
+
+    Returns:
+        ``(legacy_args, launch_args)``, both shell-ready.
+    """
+    tls_arg = "-tls_enable=true" if tls_enable else ""
+    legacy = f'-server="{server_addrs}" -vkey="{vkey}" {tls_arg}'.rstrip()
+
+    carrier = "tls" if tls_enable else "tcp"
+    key = quote(vkey, safe="")
+    addrs = [a.strip() for a in server_addrs.split(",") if a.strip()]
+    launch = " ".join(
+        f'-launch="npc://{key}@{addr}?type={carrier}#connection-{i}"'
+        for i, addr in enumerate(addrs, 1)
+    )
+    return legacy, launch
+
+
+def _npc_args_shell(npc_bin: str, legacy: str, launch: str) -> str:
+    """Return shell that sets ``NPC_ARGS`` from the installed NPC version.
+
+    The caller runs ``eval ... npc install $NPC_ARGS`` so the quotes inside
+    the stored arguments are parsed as shell quoting.
+    """
+    legacy = legacy.replace("'", "'\\''")
+    launch = launch.replace("'", "'\\''")
+    return f"""NPC_VER=$({npc_bin} -version 2>/dev/null | sed -n 's/^Version: *v\\{{0,1\\}}\\([0-9][0-9.]*\\).*/\\1/p' | head -1)
+NPC_ARGS='{legacy}'
+if [ -n "$NPC_VER" ] && [ "$(printf '%s\\n' 0.35.0 "$NPC_VER" | sort -V | head -1)" = "0.35.0" ]; then
+    NPC_ARGS='{launch}'
+    echo "NPC $NPC_VER: using -launch"
+else
+    echo "NPC ${{NPC_VER:-unknown}}: using -server/-vkey"
+fi"""
 
 
 def install_nps(
@@ -670,8 +815,8 @@ def install_npc(
     # Build URL list for shell script
     urls_shell = " ".join(f'"{url}"' for url in urls)
 
-    # Build install arguments
-    tls_arg = "-tls_enable=true" if tls_enable else ""
+    # Build install arguments for both NPC generations
+    legacy_args, launch_args = npc_install_args(server_addrs, vkey, tls_enable)
 
     # Build proxy env for curl
     proxy_env = (
@@ -746,7 +891,8 @@ echo "Uninstalling existing NPC if present..."
 echo "Installing NPC..."
 chmod +x /tmp/npc
 {sudo}cp /tmp/npc /usr/local/bin/npc
-{sudo}/usr/local/bin/npc install -server="{server_addrs}" -vkey="{vkey}" {tls_arg} || {{ echo "Error: npc install failed"; exit 1; }}
+{_npc_args_shell("/usr/local/bin/npc", legacy_args, launch_args)}
+eval {sudo}/usr/local/bin/npc install $NPC_ARGS || {{ echo "Error: npc install failed"; exit 1; }}
 
 echo "Cleaning up..."
 rm -f /tmp/npc.tar.gz /tmp/npc
@@ -849,7 +995,7 @@ def reconfig_npc(
     Returns:
         DeployResult with reconfiguration status.
     """
-    tls_arg = "-tls_enable=true" if tls_enable else ""
+    legacy_args, launch_args = npc_install_args(server_addrs, vkey, tls_enable)
     sudo = _sudo_prefix(ssh_user)
 
     reconfig_script = f"""
@@ -869,7 +1015,8 @@ echo "Uninstalling existing NPC config..."
 {sudo}systemctl daemon-reload 2>/dev/null || true
 
 echo "Reinstalling NPC with new configuration..."
-{sudo}npc install -server="{server_addrs}" -vkey="{vkey}" {tls_arg} || {{ echo "Error: npc install failed"; exit 1; }}
+{_npc_args_shell("npc", legacy_args, launch_args)}
+eval {sudo}npc install $NPC_ARGS || {{ echo "Error: npc install failed"; exit 1; }}
 
 echo "Starting NPC service..."
 {sudo}npc start || {{ echo "Error: npc start failed"; exit 1; }}

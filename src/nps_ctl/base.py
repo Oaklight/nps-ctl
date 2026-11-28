@@ -82,6 +82,7 @@ class NPSClient:
     _original_socket: type | None = field(default=None, init=False, repr=False)
     _bearer_token: str | None = field(default=None, init=False, repr=False)
     _api_mode_detected: bool | None = field(default=None, init=False, repr=False)
+    _new_generation: bool | None = field(default=None, init=False, repr=False)
     _auth_lock: threading.Lock = field(
         default_factory=threading.Lock, init=False, repr=False
     )
@@ -330,16 +331,17 @@ class NPSClient:
         timestamp = self._get_server_time()
         auth_key = self._generate_auth_key(timestamp)
 
-        # Auth params must be included in POST body, not URL query string
         auth_params = {"auth_key": auth_key, "timestamp": str(timestamp)}
 
         if method == "POST":
-            # For POST requests, include auth params in the body
+            # NPS 0.35+ reads the signature only from the URL query (a body
+            # value gets a redirect to the login page); 0.34 reads the body.
+            # Send it in both so one request works against either version.
             post_params = {**auth_params}
             if data:
                 post_params.update({k: str(v) for k, v in data.items()})
             post_data = urllib.parse.urlencode(post_params).encode("utf-8")
-            url = f"{self.base_url}{endpoint}"
+            url = f"{self.base_url}{endpoint}?{urllib.parse.urlencode(auth_params)}"
             req = urllib.request.Request(url, data=post_data, method="POST")
             req.add_header("Content-Type", "application/x-www-form-urlencoded")
         else:
@@ -398,6 +400,53 @@ class NPSClient:
             if self._api_mode_detected is None:
                 self._api_mode_detected = self._detect_modern()
         return self._api_mode_detected
+
+    @property
+    def is_new_generation(self) -> bool:
+        """Check whether the server is NPS 0.35 or later (djylb/nps).
+
+        NPS 0.35 serves every route under ``/api/v1`` as well; 0.34 has no
+        such prefix. ``GET /api/v1/auth/gettime`` is unauthenticated and
+        answers ``{"time": ...}`` on 0.35 and 404 on 0.34. Only a definite
+        answer is remembered: a timeout or connection error returns False for
+        this call but is probed again next time, so one network hiccup does
+        not pin a 0.35 server to the 0.34 behaviour.
+
+        Returns:
+            True if the server is NPS 0.35 or later.
+        """
+        if self._new_generation is not None:
+            return self._new_generation
+        answer, definite = self._detect_new_generation()
+        if definite:
+            self._new_generation = answer
+        return answer
+
+    def _detect_new_generation(self) -> tuple[bool, bool]:
+        """Probe ``/api/v1/auth/gettime`` once, without retry.
+
+        Returns:
+            ``(is_new_generation, definite)``. ``definite`` is False when the
+            probe failed for a reason that says nothing about the version.
+        """
+        url = f"{self.base_url}/api/v1/auth/gettime"
+        req = urllib.request.Request(url, method="GET")
+        timeout = min(5, self.timeout)
+        try:
+            if self._opener:
+                with self._opener.open(req, timeout=timeout) as response:
+                    raw = response.read()
+            else:
+                with urllib.request.urlopen(
+                    req, timeout=timeout, context=self._ssl_context
+                ) as response:
+                    raw = response.read()
+            payload = json.loads(raw.decode("utf-8"))
+            return isinstance(payload, dict) and "time" in payload, True
+        except urllib.error.HTTPError as e:
+            return False, e.code == 404
+        except Exception:
+            return False, False
 
     def _detect_modern(self) -> bool:
         """Probe the server to check if the modern API is available.
