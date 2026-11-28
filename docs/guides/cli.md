@@ -118,6 +118,7 @@ nps-ctl client del -r my-server -a               # Delete by remark across all e
 | `-c`, `--client` NAME | 要安装的客户端名称（默认：所有客户端） |
 | `--version` VER | 要安装的 NPC 版本 |
 | `--release-url` URL | NPC 二进制文件的自定义下载 URL |
+| `--skip-edge-check` | 即使有边缘节点低于 NPS 0.35 也安装 NPC 0.35+（该客户端将无法连接这些边缘节点） |
 | `--force-reinstall` | *（已弃用：请使用 `client upgrade`）* 强制重新安装 |
 | `-y`, `--yes` | 跳过确认提示 |
 | `-v`, `--verbose` | 显示详细输出 |
@@ -126,6 +127,21 @@ nps-ctl client del -r my-server -a               # Delete by remark across all e
 nps-ctl client install                          # Install all clients
 nps-ctl client install -c my-server             # Install specific client
 nps-ctl client install --version v0.34.7 -y     # Specific version, no prompt
+```
+
+### `client check-update`
+
+将各客户端机器上的 NPC 版本与上游最新发布版本比较。只读，行为与退出码同 `edge check-update`。
+
+| 选项 | 说明 |
+| --- | --- |
+| `-c`, `--client` CLIENT | 要检查的客户端名称（默认：所有客户端） |
+| `--latest` VER | 与该版本比较，而不查询 GitHub |
+| `--strict` | 存在可用更新时退出 1 |
+| `--json` | 输出机器可读的 JSON |
+
+```bash
+nps-ctl client check-update
 ```
 
 ### `client upgrade`
@@ -137,8 +153,12 @@ nps-ctl client install --version v0.34.7 -y     # Specific version, no prompt
 | `-c`, `--client` NAME | 要升级的客户端名称（默认：所有客户端） |
 | `--version` VER | 要安装的 NPC 版本 |
 | `--release-url` URL | NPC 二进制文件的自定义下载 URL |
+| `--skip-edge-check` | 即使有边缘节点低于 NPS 0.35 也安装 NPC 0.35+（该客户端将无法连接这些边缘节点） |
 | `-y`, `--yes` | 跳过确认提示 |
 | `-v`, `--verbose` | 显示详细输出 |
+
+!!! note "NPC 0.35 与 NPS 0.34"
+    NPC 0.35 只使用新协议，无法连接 NPS 0.34，因此请先升级所有边缘节点。目标 NPC 版本为 0.35 或更高时，nps-ctl 会读取该客户端各边缘节点的 NPS 版本，只要有一个更旧或无法读取就拒绝安装（可用 `--skip-edge-check` 覆盖）。NPC 默认版本仍为 `v0.34.7`，它能连接两代服务端。NPC 0.35 使用 `-launch` 链接安装；0.34 沿用 `-server/-vkey/-tls_enable`，由客户端上二进制自身的版本决定。
 
 ```bash
 nps-ctl client upgrade                           # Upgrade all clients
@@ -288,7 +308,7 @@ nps-ctl edge install --version v0.34.7
 
 ### `edge upgrade`
 
-升级边缘节点上的 NPS 二进制文件（保留数据文件）。
+升级边缘节点上的 NPS 二进制文件（保留数据文件）。默认版本为 `v0.35.6`。`nps.conf` 按目标版本渲染：NPS 0.34 使用模板原样输出；NPS 0.35 使用具名 `log_level`（`4` 变为 `warn`）并去掉 `runmode`。`edge reconfig` 会读取各边缘节点已安装的版本并据此渲染。
 
 | 选项 | 说明 |
 | --- | --- |
@@ -302,6 +322,23 @@ nps-ctl edge install --version v0.34.7
 ```bash
 nps-ctl edge upgrade -e nps-us -v
 nps-ctl edge upgrade --version v0.34.7 -y
+```
+
+### `edge check-update`
+
+将各边缘节点上的 NPS 版本与上游最新发布版本比较。只读：通过 SSH 读取版本，不安装任何内容。无法检查某个边缘节点时退出码为 1；使用 `--strict` 时，存在可用更新也会退出 1。
+
+| 选项 | 说明 |
+| --- | --- |
+| `-e`, `--edge` EDGE | 要检查的边缘节点名称（默认：所有边缘节点） |
+| `-a`, `--all` | 检查所有已配置的边缘节点 |
+| `--latest` VER | 与该版本比较，而不查询 GitHub |
+| `--strict` | 存在可用更新时退出 1 |
+| `--json` | 输出机器可读的 JSON |
+
+```bash
+nps-ctl edge check-update
+nps-ctl edge check-update --strict --json
 ```
 
 ### `edge reconfig`

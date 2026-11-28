@@ -9,6 +9,10 @@ nps-ctl 的所有重要变更均记录于此。本项目遵循 [Keep a Changelog
 ---
 
 ## [Unreleased]
+- **NPS 0.35 兼容**：`edge install`/`upgrade` 默认版本为 `v0.35.6`，`nps.conf` 按目标版本渲染（0.34 输出不变；0.35 使用具名 `log_level` 并去掉 `runmode`）。`edge reconfig` 按已安装版本渲染
+- **NPC 0.35 安装**：`client install`/`upgrade`/`reconfig` 对 NPC 0.35 为每个服务器传一个 `-launch` 链接，对 0.34 保留 `-server/-vkey/-tls_enable`，由客户端上二进制的版本决定
+- **升级顺序保护**：只要该客户端有任一边缘节点低于 NPS 0.35 或无法读取版本，就拒绝安装 NPC 0.35+；可用 `--skip-edge-check` 覆盖。NPC 默认版本仍为 `v0.34.7`
+- **NPS 0.35 的隧道类型**：向 0.35 边缘节点创建或同步 `p2p` 隧道时改为创建 `secret` 隧道；`file` 隧道会给出明确提示，而不是服务端错误
 
 ### 新增
 
@@ -16,6 +20,7 @@ nps-ctl 的所有重要变更均记录于此。本项目遵循 [Keep a Changelog
 - **`check probe` / `check stress`**：把自校验请求推过某个边缘的隧道。客户端上运行临时哈希回显服务，在指定边缘为一次性域名 `nps-ctl-check-*.nps-ctl-check.invalid` 建立映射，每个返回值都与发送值比对，可发现截断、损坏以及混入其他请求的字节。客户端本机不经隧道的运行为基线
 - **压力负载**：`smoke`、`ladder`（并发 × 请求体大小）、`slow`（分块上传）、`churn`（连接反复建立）与 `soak`（按 `--duration` 持续施压），失败会与客户端 NPC 日志中的中断对照
 - **`check leftovers`**：列出被中断运行留下的主机映射，配合 `--delete` 删除。只会处理带有检查自身备注与域名的记录
+- **`edge check-update` / `client check-update`**：将各边缘节点的 NPS 版本或各客户端机器的 NPC 版本与上游最新发布版本比较。只读，版本通过 SSH 读取。无法检查某个目标时退出 1；使用 `--strict` 时存在可用更新也退出 1
 
 ### 修复
 
