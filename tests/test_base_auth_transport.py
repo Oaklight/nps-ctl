@@ -50,6 +50,7 @@ def test_post_carries_auth_in_query_and_body():
         nps.request("/client/list", "POST", {"start": 0, "limit": 1})
     finally:
         server.shutdown()
+        server.server_close()
 
     seen = _Handler.seen[0]
     expected = nps._generate_auth_key(1_700_000_000)

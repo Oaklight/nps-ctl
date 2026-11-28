@@ -368,6 +368,7 @@ def test_generation_probe(new, expected):
         assert nps.is_new_generation is expected
     finally:
         server.shutdown()
+        server.server_close()
 
 
 def test_unreachable_server_counts_as_the_old_generation():
