@@ -123,6 +123,7 @@ Install NPC on client machines via SSH.
 | `-c`, `--client` NAME | Client name to install (default: all clients) |
 | `--version` VER | NPC version to install |
 | `--release-url` URL | Custom release URL for NPC binary |
+| `--skip-edge-check` | Install NPC 0.35+ even when an edge is older than NPS 0.35 (that client will not connect to the edge) |
 | `--force-reinstall` | *(Deprecated: use `client upgrade`)* Force reinstall |
 | `-y`, `--yes` | Skip confirmation prompts |
 | `-v`, `--verbose` | Show detailed output |
@@ -131,6 +132,21 @@ Install NPC on client machines via SSH.
 nps-ctl client install                          # Install all clients
 nps-ctl client install -c my-server             # Install specific client
 nps-ctl client install --version v0.34.7 -y     # Specific version, no prompt
+```
+
+### `client check-update`
+
+Compare the NPC version on each client machine with the latest upstream release. Read-only, same behaviour and exit codes as `edge check-update`.
+
+| Option | Description |
+| --- | --- |
+| `-c`, `--client` CLIENT | Client name to check (default: all clients) |
+| `--latest` VER | Compare against this version instead of querying GitHub |
+| `--strict` | Exit 1 when an update is available |
+| `--json` | Emit machine-readable JSON |
+
+```bash
+nps-ctl client check-update
 ```
 
 ### `client upgrade`
@@ -142,8 +158,12 @@ Upgrade NPC binary and reconfigure on client machines.
 | `-c`, `--client` NAME | Client name to upgrade (default: all clients) |
 | `--version` VER | NPC version to install |
 | `--release-url` URL | Custom release URL for NPC binary |
+| `--skip-edge-check` | Install NPC 0.35+ even when an edge is older than NPS 0.35 (that client will not connect to the edge) |
 | `-y`, `--yes` | Skip confirmation prompts |
 | `-v`, `--verbose` | Show detailed output |
+
+!!! note "NPC 0.35 and NPS 0.34"
+    NPC 0.35 only speaks the new protocol and cannot connect to NPS 0.34, so upgrade every edge first. When the target NPC version is 0.35 or later, nps-ctl reads the NPS version on each of the client's edges and refuses the install if one is older or unreadable (`--skip-edge-check` overrides). The default NPC version stays `v0.34.7`, which connects to both generations. NPC 0.35 is installed with `-launch` links; 0.34 keeps `-server/-vkey/-tls_enable`. The choice is made on the client from the binary's own version.
 
 ```bash
 nps-ctl client upgrade                           # Upgrade all clients
@@ -297,7 +317,7 @@ nps-ctl edge install --version v0.34.7
 
 ### `edge upgrade`
 
-Upgrade NPS binary on edge nodes (preserves data files).
+Upgrade NPS binary on edge nodes (preserves data files). The default version is `v0.35.6`. `nps.conf` is rendered for the target version: NPS 0.34 gets the template as written; NPS 0.35 gets a named `log_level` (`4` becomes `warn`) and no `runmode`. `edge reconfig` reads the installed version from each edge and renders to match.
 
 | Option | Description |
 | --- | --- |
@@ -311,6 +331,23 @@ Upgrade NPS binary on edge nodes (preserves data files).
 ```bash
 nps-ctl edge upgrade -e nps-us -v
 nps-ctl edge upgrade --version v0.34.7 -y
+```
+
+### `edge check-update`
+
+Compare the NPS version on each edge with the latest upstream release. Read-only: the version is read over SSH and nothing is installed. Exits 1 when an edge cannot be checked, or, with `--strict`, when an update is available.
+
+| Option | Description |
+| --- | --- |
+| `-e`, `--edge` EDGE | Edge name to check (default: all edges) |
+| `-a`, `--all` | Check every configured edge |
+| `--latest` VER | Compare against this version instead of querying GitHub |
+| `--strict` | Exit 1 when an update is available |
+| `--json` | Emit machine-readable JSON |
+
+```bash
+nps-ctl edge check-update
+nps-ctl edge check-update --strict --json
 ```
 
 ### `edge reconfig`

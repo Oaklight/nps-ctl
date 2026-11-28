@@ -9,6 +9,10 @@ All notable changes to nps-ctl are documented here. This project follows [Keep a
 ---
 
 ## [Unreleased]
+- **NPS 0.35 compatibility**: `edge install`/`upgrade` default to `v0.35.6`, and `nps.conf` is rendered for the target version (0.34 output is unchanged; 0.35 gets a named `log_level` and no `runmode`). `edge reconfig` renders for the installed version
+- **NPC 0.35 install**: `client install`/`upgrade`/`reconfig` pass one `-launch` link per server to NPC 0.35 and keep `-server/-vkey/-tls_enable` for 0.34, chosen on the client from the binary's version
+- **Upgrade-order guard**: installing NPC 0.35+ is refused while any of the client's edges is older than NPS 0.35 or unreadable; `--skip-edge-check` overrides. The default NPC version stays `v0.34.7`
+- **Tunnel types on NPS 0.35**: creating or syncing a `p2p` tunnel to a 0.35 edge creates a `secret` tunnel, and a `file` tunnel fails with a clear message instead of a server error
 
 ### Added
 
@@ -16,6 +20,7 @@ All notable changes to nps-ctl are documented here. This project follows [Keep a
 - **`check probe` / `check stress`**: push self-verifying bodies through one edge's tunnel. A temporary hash-echo service runs on the client, a throwaway `nps-ctl-check-*.nps-ctl-check.invalid` mapping points at it on the chosen edge, and every answer is compared with what was sent, so truncation, damage and bytes spliced in from another request are all detected. A client-local run without the tunnel is the baseline
 - **Stress profiles**: `smoke`, `ladder` (concurrency x body size), `slow` (chunked uploads), `churn` (connection churn) and `soak` (steady load for `--duration`), with failures matched against the outages in the client's NPC log
 - **`check leftovers`**: list, and with `--delete` remove, host mappings left by a check run that was killed before it could clean up. Only rows carrying the check's own remark and domain are touched
+- **`edge check-update` / `client check-update`**: compare the NPS version on each edge, or the NPC version on each client machine, with the latest upstream release. Read-only; versions are read over SSH. Exits 1 when a target cannot be checked, or with `--strict` when an update is available
 
 ### Fixed
 
