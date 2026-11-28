@@ -10,10 +10,11 @@ from ..deploy import (
     install_nps,
     load_template,
     reconfig_nps,
-    render_template,
+    render_nps_conf,
     uninstall_nps,
     upgrade_nps,
 )
+from ..updates import read_remote_version
 from .helpers import get_template_path
 
 
@@ -107,11 +108,12 @@ def cmd_install(args: argparse.Namespace) -> int:
             "web_port": web_port,
         }
 
-        if template:
-            nps_conf = render_template(template, variables)
-        else:
-            # Fallback to inline template
-            nps_conf = _get_default_template().format(**variables)
+        nps_conf = render_nps_conf(
+            template or _get_default_template(),
+            variables,
+            version,
+            ports_config.get("mix"),
+        )
 
         result = install_nps(
             ssh_host=edge.ssh_host,
@@ -233,11 +235,12 @@ def cmd_upgrade(args: argparse.Namespace) -> int:
             "web_port": web_port,
         }
 
-        if template:
-            nps_conf = render_template(template, variables)
-        else:
-            # Fallback to inline template
-            nps_conf = _get_default_template().format(**variables)
+        nps_conf = render_nps_conf(
+            template or _get_default_template(),
+            variables,
+            version,
+            ports.get("mix"),
+        )
 
         result = upgrade_nps(
             ssh_host=edge.ssh_host,
@@ -338,6 +341,14 @@ def cmd_reconfig(args: argparse.Namespace) -> int:
 
         print(f"\nReconfiguring NPS on {edge_name} ({edge.ssh_host})...")
 
+        # The config differs between NPS 0.34 and 0.35, so render for the
+        # version actually installed; an unreadable version keeps the 0.34 form.
+        try:
+            installed_version = read_remote_version(edge.ssh_host, "nps")
+        except RuntimeError as e:
+            installed_version = None
+            print(f"  Warning: NPS version unknown ({e}); writing the 0.34 form")
+
         variables = {
             "web_username": web_username,
             "web_password": web_password,
@@ -350,10 +361,12 @@ def cmd_reconfig(args: argparse.Namespace) -> int:
             "web_port": web_port,
         }
 
-        if template:
-            nps_conf = render_template(template, variables)
-        else:
-            nps_conf = _get_default_template().format(**variables)
+        nps_conf = render_nps_conf(
+            template or _get_default_template(),
+            variables,
+            installed_version,
+            ports_config.get("mix"),
+        )
 
         result = reconfig_nps(ssh_host=edge.ssh_host, nps_conf=nps_conf)
 

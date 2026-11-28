@@ -82,6 +82,7 @@ class NPSClient:
     _original_socket: type | None = field(default=None, init=False, repr=False)
     _bearer_token: str | None = field(default=None, init=False, repr=False)
     _api_mode_detected: bool | None = field(default=None, init=False, repr=False)
+    _new_generation: bool | None = field(default=None, init=False, repr=False)
     _auth_lock: threading.Lock = field(
         default_factory=threading.Lock, init=False, repr=False
     )
@@ -399,6 +400,44 @@ class NPSClient:
             if self._api_mode_detected is None:
                 self._api_mode_detected = self._detect_modern()
         return self._api_mode_detected
+
+    @property
+    def is_new_generation(self) -> bool:
+        """Check whether the server is NPS 0.35 or later (djylb/nps).
+
+        NPS 0.35 serves every route under ``/api/v1`` as well; 0.34 has no
+        such prefix. ``GET /api/v1/auth/gettime`` is unauthenticated and
+        answers ``{"time": ...}`` on 0.35 and 404 on 0.34. A failed probe
+        counts as the old generation, so 0.34 behaviour is the fallback.
+
+        Returns:
+            True if the server is NPS 0.35 or later.
+        """
+        if self._new_generation is not None:
+            return self._new_generation
+        with self._auth_lock:
+            if self._new_generation is None:
+                self._new_generation = self._detect_new_generation()
+        return self._new_generation
+
+    def _detect_new_generation(self) -> bool:
+        """Probe ``/api/v1/auth/gettime`` once, without retry."""
+        url = f"{self.base_url}/api/v1/auth/gettime"
+        req = urllib.request.Request(url, method="GET")
+        timeout = min(5, self.timeout)
+        try:
+            if self._opener:
+                with self._opener.open(req, timeout=timeout) as response:
+                    raw = response.read()
+            else:
+                with urllib.request.urlopen(
+                    req, timeout=timeout, context=self._ssl_context
+                ) as response:
+                    raw = response.read()
+            payload = json.loads(raw.decode("utf-8"))
+            return isinstance(payload, dict) and "time" in payload
+        except Exception:
+            return False
 
     def _detect_modern(self) -> bool:
         """Probe the server to check if the modern API is available.

@@ -21,6 +21,7 @@ from rich.table import Table
 from ..cluster import NPSCluster
 from ..deploy import (
     DEFAULT_NPC_VERSION,
+    is_new_generation,
     check_npc_status,
     install_npc,
     reconfig_npc,
@@ -28,7 +29,46 @@ from ..deploy import (
     uninstall_npc,
 )
 from ..types import NPCClientConfig
+from ..updates import read_remote_version
 from .helpers import console
+
+
+def _old_edges_for_npc(
+    cluster: NPSCluster,
+    npc_config: NPCClientConfig,
+    cache: dict[str, str | None],
+) -> list[str]:
+    """Return the edges of an NPC client that are not on NPS 0.35 or later.
+
+    NPC 0.35 only speaks the new protocol and cannot connect to NPS 0.34, so
+    an edge whose version cannot be read counts as old: the check must fail
+    closed rather than strand the client.
+
+    Args:
+        cluster: The cluster configuration.
+        npc_config: The NPC client being installed.
+        cache: Edge name to version (None when unreadable), shared between
+            clients so each edge is queried once.
+
+    Returns:
+        ``"edge (version)"`` strings for each edge that blocks the install.
+    """
+    blocking: list[str] = []
+    for name in npc_config.edges:
+        edge = cluster.get_edge(name)
+        if name not in cache:
+            try:
+                cache[name] = (
+                    read_remote_version(edge.ssh_host, "nps")
+                    if edge and edge.ssh_host
+                    else None
+                )
+            except RuntimeError:
+                cache[name] = None
+        version = cache[name]
+        if not is_new_generation(version):
+            blocking.append(f"{name} ({version or 'version unknown'})")
+    return blocking
 
 
 def cmd_npc_install(args: argparse.Namespace) -> int:
@@ -81,6 +121,7 @@ def cmd_npc_install(args: argparse.Namespace) -> int:
 
     success_count = 0
     fail_count = 0
+    edge_versions: dict[str, str | None] = {}
 
     for client_name in target_clients:
         npc_config = cluster.get_npc_client(client_name)
@@ -95,6 +136,20 @@ def cmd_npc_install(args: argparse.Namespace) -> int:
             else npc_config.ssh_host
         )
         print(f"\nProcessing {client_name} ({ssh_target})...")
+
+        if is_new_generation(version) and not getattr(args, "skip_edge_check", False):
+            blocking = _old_edges_for_npc(cluster, npc_config, edge_versions)
+            if blocking:
+                print(
+                    f"✗ {client_name}: NPC {version} cannot connect to NPS older "
+                    f"than 0.35: {', '.join(blocking)}"
+                )
+                print(
+                    "  Upgrade those edges first ('edge upgrade'), or pass "
+                    "--skip-edge-check to override."
+                )
+                fail_count += 1
+                continue
 
         # Get vkey
         vkey = cluster.get_vkey_for_npc(npc_config)

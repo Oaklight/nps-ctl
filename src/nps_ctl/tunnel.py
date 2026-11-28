@@ -10,9 +10,11 @@ tunnel types, reducing it to a single GET request.
 
 from __future__ import annotations
 
+import logging
 from concurrent.futures import ThreadPoolExecutor
 from typing import TYPE_CHECKING, Any, cast
 
+from .exceptions import NPSAPIError
 from .types import TunnelInfo
 from .utils import (
     extract_api_item,
@@ -23,6 +25,8 @@ from .utils import (
 
 if TYPE_CHECKING:
     from .base import NPSClient
+
+logger = logging.getLogger(__name__)
 
 # NPS legacy API requires the 'type' parameter to return tunnel results, and
 # filters on exact mode equality. When no type is specified, we query all
@@ -45,6 +49,43 @@ MIX_PROXY = "mixProxy"
 
 # Types that djylb/nps stores under the ``mixProxy`` mode.
 MIX_PROXY_ALIASES = ("socks5", "httpProxy")
+
+
+# Modes NPS 0.35 no longer accepts on create: P2P was merged into ``secret``
+# and ``file`` became a client-reported virtual backend plus a TCP tunnel.
+REMOVED_IN_NEW_GENERATION = {"p2p": "secret", "file": None}
+
+
+def adapt_tunnel_type(nps: NPSClient, tunnel_type: str) -> str:
+    """Return the tunnel type to send to this server.
+
+    On NPS 0.34 the type is sent unchanged. On NPS 0.35 ``p2p`` is created as
+    ``secret`` (its replacement, same password), and ``file`` cannot be
+    created at all.
+
+    Args:
+        nps: The server client.
+        tunnel_type: Requested tunnel type.
+
+    Returns:
+        The type to send.
+
+    Raises:
+        NPSAPIError: If the type no longer exists on this server.
+    """
+    if tunnel_type not in REMOVED_IN_NEW_GENERATION or not nps.is_new_generation:
+        return tunnel_type
+    replacement = REMOVED_IN_NEW_GENERATION[tunnel_type]
+    if replacement is None:
+        raise NPSAPIError(
+            f"Tunnel type '{tunnel_type}' cannot be created on NPS 0.35 or "
+            f"later ({nps.base_url}); the client reports it as a virtual "
+            "backend with a TCP tunnel"
+        )
+    logger.info(
+        f"{nps.base_url}: tunnel type '{tunnel_type}' is '{replacement}' on NPS 0.35"
+    )
+    return replacement
 
 
 def canonical_tunnel_mode(tunnel: TunnelInfo) -> str:
@@ -200,6 +241,7 @@ def add_tunnel(
     Returns:
         True if successful.
     """
+    tunnel_type = adapt_tunnel_type(nps, tunnel_type)
     if nps.is_modern:
         return _add_tunnel_v2(
             nps,

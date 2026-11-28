@@ -486,6 +486,14 @@ def _add_client_commands(subparsers) -> None:
         action="store_true",
         help="(Deprecated: use 'client upgrade') Force reinstall",
     )
+    install_parser.add_argument(
+        "--skip-edge-check",
+        action="store_true",
+        help=(
+            "Install NPC 0.35+ even if an edge is older than NPS 0.35 "
+            "(the client will not connect to that edge)"
+        ),
+    )
     add_yes_argument(install_parser)
     add_verbose_argument(install_parser)
     install_parser.set_defaults(requires_config=True)
@@ -535,6 +543,14 @@ def _add_client_commands(subparsers) -> None:
     upgrade_parser.add_argument(
         "--release-url",
         help="Custom release URL for NPC binary",
+    )
+    upgrade_parser.add_argument(
+        "--skip-edge-check",
+        action="store_true",
+        help=(
+            "Install NPC 0.35+ even if an edge is older than NPS 0.35 "
+            "(the client will not connect to that edge)"
+        ),
     )
     add_yes_argument(upgrade_parser)
     add_verbose_argument(upgrade_parser)

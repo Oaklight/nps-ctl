@@ -1,0 +1,473 @@
+{
+  "client_list": {
+    "addr": "x",
+    "bridgePort": 51235,
+    "bridgeType": "tls",
+    "ip": "x",
+    "rows": [
+      {
+        "Addr": "x",
+        "BlackIpList": [
+          ""
+        ],
+        "Cnf": {
+          "Compress": false,
+          "Crypt": false,
+          "P": "",
+          "U": ""
+        },
+        "ConfigConnAllow": true,
+        "CreateTime": "x",
+        "ExportFlow": 0,
+        "Flow": {
+          "ExportFlow": 0,
+          "FlowLimit": 0,
+          "InletFlow": 0,
+          "TimeLimit": "x"
+        },
+        "Id": 1,
+        "InletFlow": 0,
+        "IsConnect": true,
+        "LastOnlineTime": "x",
+        "LocalAddr": "x",
+        "MaxConn": 0,
+        "MaxTunnelNum": 0,
+        "Mode": "tcp",
+        "NoDisplay": false,
+        "NoStore": false,
+        "NowConn": 0,
+        "Rate": {
+          "Limit": 0,
+          "NowRate": 0
+        },
+        "RateLimit": 0,
+        "Remark": "sample-1",
+        "Status": true,
+        "VerifyKey": "x",
+        "Version": "x",
+        "WebPassword": "",
+        "WebTotpSecret": "",
+        "WebUserName": ""
+      },
+      {
+        "Addr": "x",
+        "BlackIpList": [
+          ""
+        ],
+        "Cnf": {
+          "Compress": false,
+          "Crypt": false,
+          "P": "",
+          "U": ""
+        },
+        "ConfigConnAllow": true,
+        "CreateTime": "x",
+        "ExportFlow": 0,
+        "Flow": {
+          "ExportFlow": 0,
+          "FlowLimit": 0,
+          "InletFlow": 0,
+          "TimeLimit": "x"
+        },
+        "Id": 2,
+        "InletFlow": 0,
+        "IsConnect": true,
+        "LastOnlineTime": "x",
+        "LocalAddr": "x",
+        "MaxConn": 0,
+        "MaxTunnelNum": 0,
+        "Mode": "tcp",
+        "NoDisplay": false,
+        "NoStore": false,
+        "NowConn": 0,
+        "Rate": {
+          "Limit": 0,
+          "NowRate": 0
+        },
+        "RateLimit": 0,
+        "Remark": "sample-2",
+        "Status": true,
+        "VerifyKey": "x",
+        "Version": "x",
+        "WebPassword": "",
+        "WebTotpSecret": "",
+        "WebUserName": ""
+      }
+    ],
+    "total": 2
+  },
+  "gettunnel_tcp": {
+    "rows": [
+      {
+        "Client": {
+          "Addr": "x",
+          "BlackIpList": [
+            ""
+          ],
+          "Cnf": {
+            "Compress": false,
+            "Crypt": false,
+            "P": "",
+            "U": ""
+          },
+          "ConfigConnAllow": true,
+          "CreateTime": "x",
+          "ExportFlow": 0,
+          "Flow": {
+            "ExportFlow": 0,
+            "FlowLimit": 0,
+            "InletFlow": 0,
+            "TimeLimit": "x"
+          },
+          "Id": 1,
+          "InletFlow": 0,
+          "IsConnect": true,
+          "LastOnlineTime": "x",
+          "LocalAddr": "x",
+          "MaxConn": 0,
+          "MaxTunnelNum": 0,
+          "Mode": "tcp",
+          "NoDisplay": false,
+          "NoStore": false,
+          "NowConn": 0,
+          "Rate": {
+            "Limit": 0,
+            "NowRate": 0
+          },
+          "RateLimit": 0,
+          "Remark": "sample",
+          "Status": true,
+          "VerifyKey": "x",
+          "Version": "x",
+          "WebPassword": "",
+          "WebTotpSecret": "",
+          "WebUserName": ""
+        },
+        "DestAclMode": 0,
+        "DestAclRules": "",
+        "Flow": {
+          "ExportFlow": 0,
+          "FlowLimit": 0,
+          "InletFlow": 0,
+          "TimeLimit": "x"
+        },
+        "HealthCheckInterval": 0,
+        "HealthCheckTarget": "",
+        "HealthCheckTimeout": 0,
+        "HealthCheckType": "",
+        "HealthMap": null,
+        "HealthMaxFail": 0,
+        "HealthNextTime": "x",
+        "HealthRemoveArr": null,
+        "HttpHealthUrl": "",
+        "HttpProxy": false,
+        "Id": 1,
+        "IsHttp": false,
+        "LocalPath": "",
+        "Mode": "tcp",
+        "MultiAccount": null,
+        "NoStore": false,
+        "NowConn": 0,
+        "Password": "",
+        "Port": 18080,
+        "Ports": "",
+        "ReadOnly": false,
+        "Remark": "sample-1",
+        "RunStatus": true,
+        "ServerIp": "x",
+        "Socks5Proxy": false,
+        "Status": true,
+        "StripPre": "",
+        "Target": {
+          "LocalProxy": false,
+          "ProxyProtocol": 0,
+          "TargetArr": null,
+          "TargetStr": "127.0.0.1:8080"
+        },
+        "TargetAddr": "",
+        "TargetType": "x",
+        "UserAuth": {
+          "AccountMap": null,
+          "Content": ""
+        }
+      },
+      {
+        "Client": {
+          "Addr": "x",
+          "BlackIpList": [
+            ""
+          ],
+          "Cnf": {
+            "Compress": false,
+            "Crypt": false,
+            "P": "",
+            "U": ""
+          },
+          "ConfigConnAllow": true,
+          "CreateTime": "x",
+          "ExportFlow": 0,
+          "Flow": {
+            "ExportFlow": 0,
+            "FlowLimit": 0,
+            "InletFlow": 0,
+            "TimeLimit": "x"
+          },
+          "Id": 2,
+          "InletFlow": 0,
+          "IsConnect": true,
+          "LastOnlineTime": "x",
+          "LocalAddr": "x",
+          "MaxConn": 0,
+          "MaxTunnelNum": 0,
+          "Mode": "tcp",
+          "NoDisplay": false,
+          "NoStore": false,
+          "NowConn": 0,
+          "Rate": {
+            "Limit": 0,
+            "NowRate": 0
+          },
+          "RateLimit": 0,
+          "Remark": "sample",
+          "Status": true,
+          "VerifyKey": "x",
+          "Version": "x",
+          "WebPassword": "",
+          "WebTotpSecret": "",
+          "WebUserName": ""
+        },
+        "DestAclMode": 0,
+        "DestAclRules": "",
+        "Flow": {
+          "ExportFlow": 0,
+          "FlowLimit": 0,
+          "InletFlow": 0,
+          "TimeLimit": "x"
+        },
+        "HealthCheckInterval": 0,
+        "HealthCheckTarget": "",
+        "HealthCheckTimeout": 0,
+        "HealthCheckType": "",
+        "HealthMap": null,
+        "HealthMaxFail": 0,
+        "HealthNextTime": "x",
+        "HealthRemoveArr": null,
+        "HttpHealthUrl": "",
+        "HttpProxy": false,
+        "Id": 2,
+        "IsHttp": false,
+        "LocalPath": "",
+        "Mode": "tcp",
+        "MultiAccount": null,
+        "NoStore": false,
+        "NowConn": 0,
+        "Password": "",
+        "Port": 18081,
+        "Ports": "",
+        "ReadOnly": false,
+        "Remark": "sample-2",
+        "RunStatus": true,
+        "ServerIp": "x",
+        "Socks5Proxy": false,
+        "Status": true,
+        "StripPre": "",
+        "Target": {
+          "LocalProxy": false,
+          "ProxyProtocol": 0,
+          "TargetArr": null,
+          "TargetStr": "127.0.0.1:8080"
+        },
+        "TargetAddr": "",
+        "TargetType": "x",
+        "UserAuth": {
+          "AccountMap": null,
+          "Content": ""
+        }
+      }
+    ],
+    "total": 2
+  },
+  "hostlist": {
+    "rows": [
+      {
+        "AutoCORS": false,
+        "AutoHttps": false,
+        "AutoSSL": false,
+        "CertFile": "",
+        "CertHash": "x",
+        "CertType": "x",
+        "Client": {
+          "Addr": "x",
+          "BlackIpList": [
+            ""
+          ],
+          "Cnf": {
+            "Compress": false,
+            "Crypt": false,
+            "P": "",
+            "U": ""
+          },
+          "ConfigConnAllow": true,
+          "CreateTime": "x",
+          "ExportFlow": 0,
+          "Flow": {
+            "ExportFlow": 0,
+            "FlowLimit": 0,
+            "InletFlow": 0,
+            "TimeLimit": "x"
+          },
+          "Id": 1,
+          "InletFlow": 0,
+          "IsConnect": true,
+          "LastOnlineTime": "x",
+          "LocalAddr": "x",
+          "MaxConn": 0,
+          "MaxTunnelNum": 0,
+          "Mode": "tcp",
+          "NoDisplay": false,
+          "NoStore": false,
+          "NowConn": 0,
+          "Rate": {
+            "Limit": 0,
+            "NowRate": 0
+          },
+          "RateLimit": 0,
+          "Remark": "sample",
+          "Status": true,
+          "VerifyKey": "x",
+          "Version": "x",
+          "WebPassword": "",
+          "WebTotpSecret": "",
+          "WebUserName": ""
+        },
+        "CompatMode": false,
+        "Flow": {
+          "ExportFlow": 0,
+          "FlowLimit": 0,
+          "InletFlow": 0,
+          "TimeLimit": "x"
+        },
+        "HeaderChange": "",
+        "Host": "app1.example.test",
+        "HostChange": "",
+        "HttpsJustProxy": false,
+        "Id": 1,
+        "IsClose": false,
+        "KeyFile": "",
+        "Location": "/",
+        "MultiAccount": null,
+        "NoStore": false,
+        "NowConn": 0,
+        "PathRewrite": "",
+        "RedirectURL": "",
+        "Remark": "sample-1",
+        "RespHeaderChange": "",
+        "Scheme": "all",
+        "Target": {
+          "LocalProxy": false,
+          "ProxyProtocol": 0,
+          "TargetArr": [
+            "x"
+          ],
+          "TargetStr": "127.0.0.1:8080"
+        },
+        "TargetIsHttps": false,
+        "TlsOffload": false,
+        "UserAuth": {
+          "AccountMap": null,
+          "Content": ""
+        }
+      },
+      {
+        "AutoCORS": false,
+        "AutoHttps": false,
+        "AutoSSL": false,
+        "CertFile": "",
+        "CertHash": "x",
+        "CertType": "x",
+        "Client": {
+          "Addr": "x",
+          "BlackIpList": [
+            ""
+          ],
+          "Cnf": {
+            "Compress": false,
+            "Crypt": false,
+            "P": "",
+            "U": ""
+          },
+          "ConfigConnAllow": true,
+          "CreateTime": "x",
+          "ExportFlow": 0,
+          "Flow": {
+            "ExportFlow": 0,
+            "FlowLimit": 0,
+            "InletFlow": 0,
+            "TimeLimit": "x"
+          },
+          "Id": 2,
+          "InletFlow": 0,
+          "IsConnect": true,
+          "LastOnlineTime": "x",
+          "LocalAddr": "x",
+          "MaxConn": 0,
+          "MaxTunnelNum": 0,
+          "Mode": "tcp",
+          "NoDisplay": false,
+          "NoStore": false,
+          "NowConn": 0,
+          "Rate": {
+            "Limit": 0,
+            "NowRate": 0
+          },
+          "RateLimit": 0,
+          "Remark": "sample",
+          "Status": true,
+          "VerifyKey": "x",
+          "Version": "x",
+          "WebPassword": "",
+          "WebTotpSecret": "",
+          "WebUserName": ""
+        },
+        "CompatMode": false,
+        "Flow": {
+          "ExportFlow": 0,
+          "FlowLimit": 0,
+          "InletFlow": 0,
+          "TimeLimit": "x"
+        },
+        "HeaderChange": "",
+        "Host": "app2.example.test",
+        "HostChange": "",
+        "HttpsJustProxy": false,
+        "Id": 2,
+        "IsClose": false,
+        "KeyFile": "",
+        "Location": "/",
+        "MultiAccount": null,
+        "NoStore": false,
+        "NowConn": 0,
+        "PathRewrite": "",
+        "RedirectURL": "",
+        "Remark": "sample-2",
+        "RespHeaderChange": "",
+        "Scheme": "all",
+        "Target": {
+          "LocalProxy": false,
+          "ProxyProtocol": 0,
+          "TargetArr": [
+            "x"
+          ],
+          "TargetStr": "127.0.0.1:8080"
+        },
+        "TargetIsHttps": false,
+        "TlsOffload": false,
+        "UserAuth": {
+          "AccountMap": null,
+          "Content": ""
+        }
+      }
+    ],
+    "total": 2
+  }
+}
