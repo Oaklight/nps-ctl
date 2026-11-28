@@ -407,21 +407,28 @@ class NPSClient:
 
         NPS 0.35 serves every route under ``/api/v1`` as well; 0.34 has no
         such prefix. ``GET /api/v1/auth/gettime`` is unauthenticated and
-        answers ``{"time": ...}`` on 0.35 and 404 on 0.34. A failed probe
-        counts as the old generation, so 0.34 behaviour is the fallback.
+        answers ``{"time": ...}`` on 0.35 and 404 on 0.34. Only a definite
+        answer is remembered: a timeout or connection error returns False for
+        this call but is probed again next time, so one network hiccup does
+        not pin a 0.35 server to the 0.34 behaviour.
 
         Returns:
             True if the server is NPS 0.35 or later.
         """
         if self._new_generation is not None:
             return self._new_generation
-        with self._auth_lock:
-            if self._new_generation is None:
-                self._new_generation = self._detect_new_generation()
-        return self._new_generation
+        answer, definite = self._detect_new_generation()
+        if definite:
+            self._new_generation = answer
+        return answer
 
-    def _detect_new_generation(self) -> bool:
-        """Probe ``/api/v1/auth/gettime`` once, without retry."""
+    def _detect_new_generation(self) -> tuple[bool, bool]:
+        """Probe ``/api/v1/auth/gettime`` once, without retry.
+
+        Returns:
+            ``(is_new_generation, definite)``. ``definite`` is False when the
+            probe failed for a reason that says nothing about the version.
+        """
         url = f"{self.base_url}/api/v1/auth/gettime"
         req = urllib.request.Request(url, method="GET")
         timeout = min(5, self.timeout)
@@ -435,9 +442,11 @@ class NPSClient:
                 ) as response:
                     raw = response.read()
             payload = json.loads(raw.decode("utf-8"))
-            return isinstance(payload, dict) and "time" in payload
+            return isinstance(payload, dict) and "time" in payload, True
+        except urllib.error.HTTPError as e:
+            return False, e.code == 404
         except Exception:
-            return False
+            return False, False
 
     def _detect_modern(self) -> bool:
         """Probe the server to check if the modern API is available.

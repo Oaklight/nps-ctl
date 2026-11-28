@@ -241,17 +241,35 @@ _LEGACY_LOG_LEVELS = {
 }
 
 
+_WHOLE_VERSION_RE = re.compile(r"\s*v?(\d+)\.(\d+)(?:\.(\d+))?\s*")
+_VERSION_LINE_RE = re.compile(r"^\s*version:\s*v?(\d+)\.(\d+)(?:\.(\d+))?", re.I | re.M)
+_ANY_VERSION_RE = re.compile(r"(\d+)\.(\d+)\.(\d+)")
+
+
 def version_tuple(version: str) -> tuple[int, int, int] | None:
-    """Parse ``v0.35.6`` or ``0.35.6`` into a comparable tuple.
+    """Parse a version from a tag or from a binary's ``-version`` output.
+
+    The text may be a bare version (``v0.35.6``, ``0.35``), or program
+    output. In output, the ``Version:`` line wins over any other number, so
+    ``Core version: 0.35.0`` or ``built with go1.22.3`` cannot be mistaken
+    for the program version. Only if there is no such line does the first
+    ``X.Y.Z`` anywhere count.
 
     Args:
-        version: Version text.
+        version: Version text or program output.
 
     Returns:
-        ``(major, minor, patch)``, or None when no version is present.
+        ``(major, minor, patch)`` (a missing patch is 0), or None.
     """
-    match = re.search(r"(\d+)\.(\d+)\.(\d+)", version or "")
-    return (int(match[1]), int(match[2]), int(match[3])) if match else None
+    text = version or ""
+    match = (
+        _WHOLE_VERSION_RE.fullmatch(text)
+        or _VERSION_LINE_RE.search(text)
+        or _ANY_VERSION_RE.search(text)
+    )
+    if not match:
+        return None
+    return int(match[1]), int(match[2]), int(match[3] or 0)
 
 
 def is_new_generation(version: str | None) -> bool:
@@ -268,20 +286,17 @@ def render_nps_conf(
     template: str,
     variables: dict[str, Any],
     version: str | None = None,
-    mix_port: int | None = None,
 ) -> str:
     """Render ``nps.conf`` for the NPS generation that will read it.
 
     The 0.34 output is the template as written. For 0.35 and later the
     numeric ``log_level`` becomes its level name and ``runmode`` (not a 0.35
-    key) is dropped. With ``mix_port`` the per-protocol bridge ports collapse
-    into the single mixed port.
+    key) is dropped. Line endings are kept as they are in the template.
 
     Args:
         template: Template text with ``{name}`` placeholders.
         variables: Template variables.
         version: Target NPS version; None or unknown keeps the 0.34 form.
-        mix_port: Mixed port number for 0.35+, or None to keep ``bridge_*``.
 
     Returns:
         The rendered configuration.
@@ -291,19 +306,16 @@ def render_nps_conf(
         return text
 
     lines: list[str] = []
-    for line in text.splitlines():
-        key, sep, value = line.partition("=")
-        key = key.strip()
+    for line in text.split("\n"):
+        eol = "\r" if line.endswith("\r") else ""
+        key, _, value = line.removesuffix("\r").partition("=")
+        key, value = key.strip(), value.strip()
         if key == "runmode":
             continue
-        if key == "log_level" and value.strip() in _LEGACY_LOG_LEVELS:
-            line = f"log_level={_LEGACY_LOG_LEVELS[value.strip()]}"
-        elif mix_port and key in ("bridge_tcp_port", "bridge_tls_port"):
-            if key == "bridge_tcp_port":
-                lines.append(f"mix_port={mix_port}")
-            continue
+        if key == "log_level" and value in _LEGACY_LOG_LEVELS:
+            line = f"log_level={_LEGACY_LOG_LEVELS[value]}{eol}"
         lines.append(line)
-    return "\n".join(lines) + ("\n" if text.endswith("\n") else "")
+    return "\n".join(lines)
 
 
 def npc_install_args(server_addrs: str, vkey: str, tls_enable: bool) -> tuple[str, str]:

@@ -23,6 +23,7 @@ from nps_ctl.deploy import (
     npc_install_args,
     render_nps_conf,
     render_template,
+    version_tuple,
 )
 from nps_ctl.exceptions import NPSAPIError
 
@@ -109,17 +110,35 @@ def test_035_config_uses_named_level_and_drops_runmode():
     assert text.endswith("\n") == render_template(TEMPLATE, VARS).endswith("\n")
 
 
-def test_035_mix_port_replaces_the_protocol_ports_only_when_asked():
-    text = render_nps_conf(TEMPLATE, VARS, "0.35.6", mix_port=8024)
+def test_035_config_keeps_the_templates_line_endings():
+    text = render_nps_conf("runmode=pro\r\nlog_level=4\r\nweb_port=1\r\n", {}, "0.35.6")
 
-    assert "mix_port=8024" in text
-    assert "bridge_tcp_port" not in text and "bridge_tls_port" not in text
-    # 0.34 ignores the option: it must keep the per-protocol ports
-    old = render_nps_conf(TEMPLATE, VARS, "0.34.7", mix_port=8024)
-    assert "mix_port" not in old and "bridge_tls_port=51235" in old
+    assert text == "log_level=warn\r\nweb_port=1\r\n"
+
+
+@pytest.mark.parametrize("name", ["runmode_x=1", "my_runmode=1", "log_level_x=4"])
+def test_035_config_only_touches_the_exact_keys(name):
+    assert render_nps_conf(f"{name}\n", {}, "0.35.6") == f"{name}\n"
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Version: 0.34.7\nCore version: 0.34.0", (0, 34, 7)),
+        ("Core version: 0.35.0\nVersion: 0.34.7", (0, 34, 7)),
+        ("nps built with go1.22.3\nVersion: 0.34.7", (0, 34, 7)),
+        ("go1.22.3 only", (1, 22, 3)),
+        ("v0.35.6", (0, 35, 6)),
+        ("0.35", (0, 35, 0)),
+        ("not installed", None),
+    ],
+)
+def test_the_version_line_wins_over_other_numbers(text, expected):
+    assert version_tuple(text) == expected
 
 
 def test_generation_helper():
+    assert is_new_generation("0.35")  # a short version still counts
     assert is_new_generation("v0.35.0") and is_new_generation("0.36.1")
     assert not is_new_generation("0.34.10")
     assert not is_new_generation(None) and not is_new_generation("")
@@ -371,5 +390,21 @@ def test_generation_probe(new, expected):
         server.server_close()
 
 
-def test_unreachable_server_counts_as_the_old_generation():
-    assert NPSClient("http://127.0.0.1:9", "k", timeout=1).is_new_generation is False
+def test_unreachable_server_counts_as_old_but_is_not_remembered():
+    nps = NPSClient("http://127.0.0.1:9", "k", timeout=1)
+
+    assert nps.is_new_generation is False
+    assert nps._new_generation is None  # probed again next time
+
+
+def test_a_404_is_a_definite_answer_and_is_remembered():
+    server = HTTPServer(("127.0.0.1", 0), _Probe)
+    server.new = False
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        nps = NPSClient(f"http://127.0.0.1:{server.server_port}", "k")
+        assert nps.is_new_generation is False
+        assert nps._new_generation is False
+    finally:
+        server.shutdown()
+        server.server_close()

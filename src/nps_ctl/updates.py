@@ -3,17 +3,14 @@
 from __future__ import annotations
 
 import json
-import re
 import urllib.request
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 
-from .deploy import ssh_execute
+from .deploy import ssh_execute, version_tuple
 
 LATEST_RELEASE_API = "https://api.github.com/repos/djylb/nps/releases/latest"
-
-_VERSION_RE = re.compile(r"(\d+)\.(\d+)\.(\d+)")
 
 
 @dataclass
@@ -40,18 +37,8 @@ class UpdateRow:
 
 
 def parse_version(text: str) -> tuple[int, int, int] | None:
-    """Extract the first ``X.Y.Z`` triple from a version string.
-
-    Args:
-        text: Text such as ``v0.34.7`` or ``Version: 0.34.7``.
-
-    Returns:
-        The version triple, or None when the text holds no version.
-    """
-    match = _VERSION_RE.search(text)
-    if not match:
-        return None
-    return int(match[1]), int(match[2]), int(match[3])
+    """Extract a version triple; see :func:`nps_ctl.deploy.version_tuple`."""
+    return version_tuple(text)
 
 
 def fetch_latest_version(timeout: float = 15.0) -> str:

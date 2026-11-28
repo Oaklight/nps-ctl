@@ -112,7 +112,6 @@ def cmd_install(args: argparse.Namespace) -> int:
             template or _get_default_template(),
             variables,
             version,
-            ports_config.get("mix"),
         )
 
         result = install_nps(
@@ -239,7 +238,6 @@ def cmd_upgrade(args: argparse.Namespace) -> int:
             template or _get_default_template(),
             variables,
             version,
-            ports.get("mix"),
         )
 
         result = upgrade_nps(
@@ -365,7 +363,6 @@ def cmd_reconfig(args: argparse.Namespace) -> int:
             template or _get_default_template(),
             variables,
             installed_version,
-            ports_config.get("mix"),
         )
 
         result = reconfig_nps(ssh_host=edge.ssh_host, nps_conf=nps_conf)
