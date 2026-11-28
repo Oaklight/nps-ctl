@@ -408,3 +408,16 @@ def test_a_404_is_a_definite_answer_and_is_remembered():
     finally:
         server.shutdown()
         server.server_close()
+
+
+def test_upgrade_does_not_uninstall_before_the_download(guard):
+    """A failed download must leave the existing NPC in place."""
+    installs, mp = guard
+    mp.setattr(cmd_npc, "NPSCluster", lambda _c: GuardCluster(["new-edge"]))
+    uninstalls: list[str] = []
+    mp.setattr(cmd_npc, "uninstall_npc", lambda **kw: uninstalls.append(kw["ssh_host"]))
+
+    args = _guard_args(force_reinstall=True, subcommand="upgrade")
+    assert cmd_npc.cmd_npc_install(args) == 0
+    assert installs == ["v0.35.6"]
+    assert uninstalls == []

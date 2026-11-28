@@ -108,7 +108,7 @@ def cmd_npc_install(args: argparse.Namespace) -> int:
         print(f"Will install NPC {version} on: {', '.join(target_clients)}")
         if force_reinstall:
             print("This will (force reinstall):")
-            print("  - Uninstall existing NPC first")
+            print("  - Replace the existing NPC after the download succeeds")
         else:
             print("This will:")
         print("  - Download NPC from mirrors (jsdelivr CDN, GitHub)")
@@ -171,17 +171,6 @@ def cmd_npc_install(args: argparse.Namespace) -> int:
 
         print(f"  Server addresses: {server_addrs}")
         print(f"  Connection type: {npc_config.conn_type}")
-
-        # Force reinstall: uninstall first
-        if force_reinstall:
-            print("  Uninstalling existing NPC...")
-            uninstall_result = uninstall_npc(
-                ssh_host=npc_config.ssh_host, ssh_user=npc_config.ssh_user
-            )
-            if uninstall_result.success:
-                print("  ✓ Uninstalled successfully")
-            else:
-                print(f"  ⚠ Uninstall: {uninstall_result.message}")
 
         # Install NPC
         print("  Installing NPC...")
